@@ -57,7 +57,7 @@ jobs:
           ./scripts/feeds install -a
 
       - name: Apply SEED AC5 adaptation
-        run: bash adapt/patches/apply-seed-ac5.sh "$GITHUB_WORKSPACE/fanchmwrt"
+        run: bash adapt/diy/apply-seed-ac5.sh "$GITHUB_WORKSPACE/fanchmwrt"
 
       - name: Generate config
         working-directory: fanchmwrt
