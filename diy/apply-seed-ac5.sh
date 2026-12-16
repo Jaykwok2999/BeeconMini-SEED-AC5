@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# ============================================================================
-# Inject the BeeconMini SEED AC5 board support into a fresh fanchmwrt checkout.
-# Usage:  bash apply-seed-ac5.sh /path/to/fanchmwrt
-# ============================================================================
 set -euo pipefail
 
 ADAPT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
