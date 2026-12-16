@@ -1,4 +1,4 @@
-name: Build fanchmwrt for BeeconMini SEED AC5
+name: Build istoreos for BeeconMini SEED AC5
 
 # Trigger manually from the Actions tab. Produces a flashable sysupgrade.bin.
 on:
@@ -37,12 +37,12 @@ jobs:
             subversion swig texinfo uglifyjs upx-ucl unzip vim wget xxd \
             zlib1g-dev
 
-      - name: Checkout fanchmwrt source
+      - name: Checkout istoreos source
         uses: actions/checkout@v4
         with:
-          repository: fanchmwrt/fanchmwrt
-          ref: fanchmwrt-25.12.6
-          path: fanchmwrt
+          repository: istoreos/istoreos
+          ref: istoreos-25.12
+          path: istoreos
           fetch-depth: 1
 
       - name: Checkout this adaptation repo
@@ -51,27 +51,27 @@ jobs:
           path: adapt
 
       - name: Update and install feeds
-        working-directory: fanchmwrt
+        working-directory: istoreos
         run: |
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
       - name: Apply SEED AC5 adaptation
-        run: bash adapt/diy/apply-seed-ac5.sh "$GITHUB_WORKSPACE/fanchmwrt"
+        run: bash adapt/patches/apply-seed-ac5.sh "$GITHUB_WORKSPACE/istoreos"
 
       - name: Generate config
-        working-directory: fanchmwrt
+        working-directory: istoreos
         run: |
           make defconfig
           echo "===== selected target ====="
           grep -E '^CONFIG_TARGET_(mediatek|ROOTFS)' .config | head -20
 
       - name: Download sources (single thread, verbose)
-        working-directory: fanchmwrt
+        working-directory: istoreos
         run: make download -j1 V=s
 
       - name: Build firmware
-        working-directory: fanchmwrt
+        working-directory: istoreos
         run: |
           export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
           make -j$(nproc) || make -j1 V=s
@@ -79,7 +79,7 @@ jobs:
       - name: Collect artifacts
         run: |
           mkdir -p artifacts
-          find fanchmwrt/bin/targets/mediatek/filogic/ \
+          find istoreos/bin/targets/mediatek/filogic/ \
             -type f \( -name '*-sysupgrade.bin' -o -name '*-kernel.bin' \) \
             -exec cp {} artifacts/ \;
           ls -lh artifacts/
@@ -88,7 +88,7 @@ jobs:
       - name: Upload firmware as Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: fanchmwrt-seed-ac5
+          name: istoreos-seed-ac5
           path: artifacts/*
           if-no-files-found: error
 
@@ -100,9 +100,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.tag.outputs.tag }}
-          name: fanchmwrt SEED AC5
+          name: istoreos SEED AC5
           body: |
-            fanchmwrt (OpenWrt 25.12.6 / kernel 6.12) for BeeconMini SEED AC5 (MT7987A).
+            istoreos (OpenWrt 25.12.6 / kernel 6.12) for BeeconMini SEED AC5 (MT7987A).
             Board DTS reverse-engineered from vendor BMoS 3.3.4 firmware.
             Flash via sysupgrade; keep vendor U-Boot; verify all 8x2.5G ports after boot.
           files: artifacts/*
