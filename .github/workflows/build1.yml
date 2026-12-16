@@ -100,9 +100,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.tag.outputs.tag }}
-          name: istoreos SEED AC5
+          name: iStoreOS for BeeconMini SEED AC5
           body: |
-            istoreos (OpenWrt 25.12.6 / kernel 6.12) for BeeconMini SEED AC5 (MT7987A).
+            iStoreOS (OpenWrt 25.12.6 / kernel 6.12) for BeeconMini SEED AC5 (MT7987A).
             Board DTS reverse-engineered from vendor BMoS 3.3.4 firmware.
             Flash via sysupgrade; keep vendor U-Boot; verify all 8x2.5G ports after boot.
           files: artifacts/*
