@@ -9,24 +9,21 @@ if [ ! -f "$REPO/target/linux/mediatek/image/filogic.mk" ]; then
   exit 1
 fi
 
-echo "[1/4] install board DTS"
+echo "[1/5] install board DTS"
 cp "$ADAPT_DIR/mt7987a-beeconmini-seed-ac5.dts" \
    "$REPO/target/linux/mediatek/dts/mt7987a-beeconmini-seed-ac5.dts"
 
-echo "[2/4] append device definition to filogic.mk"
+echo "[2/5] append device definition to filogic.mk"
 if ! grep -q "Device/beeconmini_seed-ac5" "$REPO/target/linux/mediatek/image/filogic.mk"; then
   cat "$ADAPT_DIR/files/filogic.mk.snippet" \
     >> "$REPO/target/linux/mediatek/image/filogic.mk"
 fi
 
-echo "[3/4] install .config"
+echo "[3/5] install .config"
 cp "$ADAPT_DIR/files/seed-ac5.config" "$REPO/.config"
 
-echo "[4/4] done. Next:"
-echo "    cd $REPO"
-echo "    make defconfig"
-echo "    make -j\$(nproc)"
-
+echo "[5/5] install .config"
+cp "$ADAPT_DIR/feeds.conf.default" "$REPO/feeds.conf.default"
 
 #!/bin/bash
 
@@ -222,6 +219,12 @@ sed -i 's,frp 客户端,frpc 客户端,g' feeds/luci/applications/luci-app-frpc/
 # pushd feeds/luci
 #  curl -sSL https://raw.githubusercontent.com/Jaykwok2999/turboacc/luci/add_turboacc.sh -o add_turboacc.sh && bash add_turboacc.sh
 # popd
+
+echo "[5/5] done. Next:"
+echo "    cd $REPO"
+echo "    make defconfig"
+echo "    make -j\$(nproc)"
+
 
 ./scripts/feeds update -a
 ./scripts/feeds install -a
