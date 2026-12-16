@@ -1,0 +1,111 @@
+name: Build fanchmwrt for BeeconMini SEED AC5
+
+# Trigger manually from the Actions tab. Produces a flashable sysupgrade.bin.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 340
+
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android \
+                      /usr/local/share/boost "$AGENT_TOOLSDIRECTORY" || true
+          sudo apt-get clean
+          df -h .
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -y
+          sudo apt-get full-upgrade -y
+          sudo apt-get install -y \
+            ack antlr3 asciidoc autoconf automake autopoint binutils bison \
+            build-essential bzip2 ccache clang cmake cpio curl \
+            device-tree-compiler flex gawk gettext genisoimage git gperf \
+            haveged help2man intltool libc6-dev-i386 libelf-dev libfuse-dev \
+            libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev \
+            libncurses5-dev libncursesw5-dev libpython3-dev libreadline-dev \
+            libssl-dev libtool llvm lrzsz libnsl-dev ninja-build p7zip \
+            p7zip-full patch pkg-config python3 python3-pyelftools \
+            python3-setuptools qemu-utils rsync scons squashfs-tools \
+            subversion swig texinfo uglifyjs upx-ucl unzip vim wget xxd \
+            zlib1g-dev
+
+      - name: Checkout fanchmwrt source
+        uses: actions/checkout@v4
+        with:
+          repository: fanchmwrt/fanchmwrt
+          ref: fanchmwrt-25.12.6
+          path: fanchmwrt
+          fetch-depth: 1
+
+      - name: Checkout this adaptation repo
+        uses: actions/checkout@v4
+        with:
+          path: adapt
+
+      - name: Update and install feeds
+        working-directory: fanchmwrt
+        run: |
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Apply SEED AC5 adaptation
+        run: bash adapt/patches/apply-seed-ac5.sh "$GITHUB_WORKSPACE/fanchmwrt"
+
+      - name: Generate config
+        working-directory: fanchmwrt
+        run: |
+          make defconfig
+          echo "===== selected target ====="
+          grep -E '^CONFIG_TARGET_(mediatek|ROOTFS)' .config | head -20
+
+      - name: Download sources (single thread, verbose)
+        working-directory: fanchmwrt
+        run: make download -j1 V=s
+
+      - name: Build firmware
+        working-directory: fanchmwrt
+        run: |
+          export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+          make -j$(nproc) || make -j1 V=s
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p artifacts
+          find fanchmwrt/bin/targets/mediatek/filogic/ \
+            -type f \( -name '*-sysupgrade.bin' -o -name '*-kernel.bin' \) \
+            -exec cp {} artifacts/ \;
+          ls -lh artifacts/
+          test -n "$(ls -A artifacts/)" || { echo "no artifacts produced!" >&2; exit 1; }
+
+      - name: Upload firmware as Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fanchmwrt-seed-ac5
+          path: artifacts/*
+          if-no-files-found: error
+
+      - name: Generate release tag
+        id: tag
+        run: echo "tag=seed-ac5-$(date +%Y%m%d-%H%M)" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          name: fanchmwrt SEED AC5
+          body: |
+            fanchmwrt (OpenWrt 25.12.6 / kernel 6.12) for BeeconMini SEED AC5 (MT7987A).
+            Board DTS reverse-engineered from vendor BMoS 3.3.4 firmware.
+            Flash via sysupgrade; keep vendor U-Boot; verify all 8x2.5G ports after boot.
+          files: artifacts/*
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
