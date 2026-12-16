@@ -57,7 +57,7 @@ jobs:
           ./scripts/feeds install -a
 
       - name: Apply SEED AC5 adaptation
-        run: bash adapt/patches/apply-seed-ac5.sh "$GITHUB_WORKSPACE/istoreos"
+        run: bash adapt/diy/apply-seed-ac5.sh "$GITHUB_WORKSPACE/istoreos"
 
       - name: Generate config
         working-directory: istoreos
