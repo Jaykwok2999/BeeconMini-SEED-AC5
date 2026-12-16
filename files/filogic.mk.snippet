@@ -1,0 +1,24 @@
+# ============================================================================
+# BeeconMini SEED AC5  (MT7987A / 4x A53 / 16MB NOR + eMMC rootfs)
+# Append this block to: target/linux/mediatek/image/filogic.mk
+# Reverse-engineered from vendor BMoS 3.3.4 sysupgrade image (kernel Linux 6.12.94)
+# ============================================================================
+define Device/beeconmini_seed-ac5
+  DEVICE_VENDOR := BeeconMini
+  DEVICE_MODEL := SEED AC5
+  DEVICE_ALT0_VENDOR := beeconmini
+  DEVICE_ALT0_MODEL := seed-ac5
+  DEVICE_DTS := mt7987a-beeconmini-seed-ac5
+  DEVICE_DTS_DIR := ../dts
+  DEVICE_PACKAGES := mt7987-2p5g-phy-firmware kmod-sfp kmod-usb3 \
+    kmod-i2c-gpio kmod-eeprom-at24 kmod-hwmon-pwmfan \
+    kmod-gpio-button-hotplug kmod-leds-gpio
+  KERNEL_LOADADDR := 0x40000000
+  # FIT kernel image carrying the board DTB (matches vendor U-Boot expectation)
+  KERNEL := kernel-bin | gzip | fit gzip $$(KDIR)/image-$$(firstword $$(DEVICE_DTS)).dtb
+  KERNEL_INITRAMFS := kernel-bin | gzip | fit gzip $$(KDIR)/image-$$(firstword $$(DEVICE_DTS)).dtb with-initrd
+  # Standard OpenWrt sysupgrade-tar: CONTROL + kernel(FIT) + root(squashfs)
+  IMAGE/sysupgrade.bin := sysupgrade-tar | append-metadata
+  IMAGE_SIZE := $$(shell expr 64 + $$(CONFIG_TARGET_ROOTFS_PARTSIZE))m
+endef
+TARGET_DEVICES += beeconmini_seed-ac5
